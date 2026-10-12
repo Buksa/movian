@@ -42,6 +42,9 @@ widget(container_x, {
 	.focusable = true;
 	.shadow = true;
 	.password = $self.password;
+	.description = $self.metadata.title;
+	.fileRequest = $self.fileRequest;
+	.dirRequest = $self.dirRequest;
 	bind($self.value);
       });
     );
