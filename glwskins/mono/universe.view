@@ -56,6 +56,15 @@ widget(container_z, {
     .alpha = iir(1 - ($ui.fullwindow || $ui.screensaverActive), 16);
   });
 
+  // The custom background image (Settings > Look and feel), unless the
+  // page shows a background of its own
+  widget(backdrop, {
+    .source = $core.glw.background;
+    .zoffset = -1500;
+    .alpha = iir(isVoid($nav.currentpage.model.metadata.background) &&
+	         !($ui.fullwindow || $ui.screensaverActive), 16);
+  });
+
   widget(container_y, {
     space(1);
     widget(throbber3d, {
