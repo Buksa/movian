@@ -1,0 +1,162 @@
+#import "skin://include/defs.view"
+#import "skin://include/buttons.view"
+#import "skin://include/separators.view"
+#import "skin://include/popup.view"
+#import "skin://include/slider.view"
+
+// The core handles navOpen (pick, or "descend" in folder mode) and
+// Back (pop a page; on the root page, close with nothing picked).
+// Anything else it only logs, so Cancel is sent as Back.
+onEvent(cancel,  deliverEvent($self.eventSink, "Back"));
+onEvent(back,    deliverEvent($self.eventSink));
+onEvent(navOpen, deliverEvent($self.eventSink));
+
+$view.dirmode = $self.dirmode;
+
+widget(container_x, {
+  space(0.2);
+
+  widget(container_y, {
+    .weight = 1.0;
+
+    space(0.1);
+
+    popupGroup(
+      .weight = 1.0;
+      .filterConstraintX = true;
+
+      widget(container_y, {
+	.spacing = 4;
+
+	widget(label, {
+	  .align = center;
+	  .caption = $self.title;
+	  .sizeScale = 1.2;
+	});
+
+	HORIZONTAL_SEPARATOR();
+
+	widget(deck, {
+	  .effect = slideHorizontal;
+	  .time = 0.15;
+
+	  cloner($self.pages, container_y, {
+	    .spacing = 4;
+
+	    widget(label, {
+	      .caption = $self.model.title;
+	      .ellipsize = true;
+	    });
+
+	    widget(container_z, {
+	      .weight = 1.0;
+
+	      widget(container_x, {
+		.spacing = 5;
+		onEvent(left, event("Back"));
+
+		widget(list_y, {
+		  .id = "list";
+
+		  cloner($self.model.nodes, container_x, {
+		    .spacing = 4;
+		    onEvent(right,
+			    navOpen($self.url, void, void, void, "descend"),
+			    $view.dirmode && $self.dir);
+
+		    widget(backdrop, {
+		      .filterConstraintX = true;
+		      .autoRefocusable = true;
+		      .focusable = 1.0;
+		      .focusOnClick = true;
+		      onEvent(activate, navOpen($self.url));
+
+		      .alphaSelf = iir(isFocused() * 0.5, 8) + isHovered() * 0.1;
+		      .color = select($self.dir, PLATE_COLOR_DIR(),
+				      PLATE_COLOR_OTHER());
+		      PLATE_GFX();
+
+		      widget(container_x, {
+			widget(icon, {
+			  .color = select(isFocused(), [1.0, 1.0, 1.0],
+					  select($self.dir, PLATE_COLOR_DIR(),
+						 PLATE_COLOR_OTHER()));
+			  .source = translate($self.type, "skin://svg/File",
+					      "archive",   "skin://svg/Archive",
+					      "audio",     "skin://svg/Music",
+					      "directory", "skin://svg/Folder",
+					      "image",     "skin://svg/Pictures",
+					      "share",     "skin://svg/Folder",
+					      "video",     "skin://svg/Movie"
+					     ) + ".svg";
+			  .shadow = true;
+			});
+
+			widget(dummy, { .width = 4; });
+
+			widget(label, {
+			  .color = select(isFocused(), 1.0, 0.6);
+			  .caption = $self.name;
+			  .ellipsize = true;
+			});
+		      });
+		    });
+
+		    // Folder mode: enter the folder instead of picking it.
+		    // At scale 1.0 the .shadow crop (#291) leaves only a
+		    // corner of the arrow.
+		    ICON("skin://svg/ArrowRight.svg",
+			 navOpen($self.url, void, void, void, "descend"),
+			 PLATE_COLOR_DIR(), true, 1.5,
+			 !($view.dirmode && $self.dir));
+		  });
+		});
+
+		LIST_Y_SLIDER("list");
+	      });
+
+	      widget(container_y, {
+		.align = center;
+		widget(container_x, {
+		  .align = center;
+		  widget(throbber3d, {
+		    .width = $ui.size * 3;
+		    .height = $ui.size * 3;
+		    .alpha = iir($self.model.loading &&
+				 isVoid($self.model.error), 4);
+		  });
+		});
+	      });
+
+	      widget(label, {
+		.hidden = isVoid($self.model.error);
+		.align = center;
+		.maxlines = 3;
+		.color = [1.0, 0.5, 0.5];
+		.caption = $self.model.error;
+	      });
+	    });
+
+	    HORIZONTAL_SEPARATOR();
+
+	    widget(container_x, {
+	      .align = center;
+	      popupButton(event("Back"), 0.1, false,
+			  select($self.canGoBack, _("Back"), _("Close")));
+	    });
+	  });
+	});
+
+	widget(label, {
+	  .hidden = !$view.dirmode;
+	  .align = center;
+	  .sizeScale = 0.8;
+	  .caption = _("Folder select mode, press right to open subfolder");
+	});
+      });
+    );
+
+    space(0.1);
+  });
+  space(0.2);
+});
