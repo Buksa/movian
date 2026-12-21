@@ -22,33 +22,29 @@ Seeding is a launch-time write, so the evidence is two runs that differ in
 exactly one flag. The seeded half alone proves nothing: a route that never
 asks looks identical to one whose question was seeded away.
 
-Both halves start from nothing. Run A without the reset and, on the second
-execution of the pair, `mdev run` refuses because B's instance is still
-alive, `mdev open` then reuses B's SEEDED profile, and the control comes
-back exit 0 -- the control passing for the reason it exists to rule out.
+Both halves start from nothing: each stops the session and starts it with
+`--wipe`, which discards the named session profile. A DevKit named session
+otherwise KEEPS its profile across runs, so without the wipe A on the
+second execution of the pair would run on B's SEEDED profile and the
+control would come back exit 0 -- the control passing for the reason it
+exists to rule out.
 
-The removals are chained with `&&`, not `;`. `mdev stop` exits 0 when
-nothing is running, so the clean case is unaffected; when it REFUSES --
-a live pid it cannot confirm as ours -- `;` would delete the state file
-out from under that process and leave an orphan nothing can stop.
-
-A start URL proves nothing about the plugin. `mdev run` appends it to
-Movian's argv and `launch()` returns when the HTTP port appears, so nothing
-waits on it: if the plugin failed to load in A and loaded in B, A would
+A start URL proves nothing about the plugin: `mdev run` does not wait for
+the route to load, so if the plugin failed to load in A and loaded in B, A would
 still exit 1 and B still exit 0, and the pair would read as a seeding
 difference. So each half OPENS the clean route first, and that open is the
 control that the plugin loaded and its routes answer.
 
 ```sh
 # A -- no seed: the gate asks, the route parks, the wait refuses (exit 1)
-mdev stop --name seed247 && rm -rf /tmp/mdev/seed247
-mdev run -p support/devtools/popup_test_plugin --name seed247
+mdev stop --name seed247
+mdev run -p support/devtools/popup_test_plugin --name seed247 --wipe
 mdev open --name seed247 popuptest:clean ; echo "clean=$?"   # must be 0
 mdev open --name seed247 popuptest:gated ; echo "gated=$?"   # must be 1
 
 # B -- seeded: same routes, same everything else, both reach page-ready
-mdev stop --name seed247 && rm -rf /tmp/mdev/seed247
-mdev run -p support/devtools/popup_test_plugin --name seed247 \
+mdev stop --name seed247
+mdev run -p support/devtools/popup_test_plugin --name seed247 --wipe \
     --plugin-setting devtools_popup_test:popuptest:askFirst=false
 mdev open --name seed247 popuptest:clean ; echo "clean=$?"   # must be 0
 mdev open --name seed247 popuptest:gated ; echo "gated=$?"   # must be 0

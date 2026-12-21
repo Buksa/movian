@@ -23,8 +23,10 @@ Choose one path according to the test:
 3. Use X11 keypresses as the visual fallback.
 
 Clean temporary keyring entries after tests that did not use a disposable
-profile (`mdev`'s `/tmp/mdev/<name>/persistent/` is already disposable —
-prefer a fresh `--name` over reusing a profile with stale credentials).
+profile. A DevKit named session KEEPS its profile
+(`~/.config/movian-devkit/sessions/<name>/persistent/`) across runs: start
+with `mdev run --wipe` or a fresh `--name` rather than reuse a profile with
+stale credentials.
 
 ## Profile Contamination
 

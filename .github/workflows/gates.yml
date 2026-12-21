@@ -100,32 +100,29 @@ jobs:
       - name: gen.py --check
         run: python3 support/devtools/metadata/gen.py --check
 
-      # Rules whose effect is invisible in the artifact. `gen.py --check` above
-      # compares the emitted files, so a rule that only ever REFUSES to emit
-      # something changes nothing it can see -- movian#190 tightened return-type
-      # inference and the artifact came out byte-identical. Without this step
-      # the guard could be deleted and every gate would stay green.
-      #
-      # Install the pinned DevKit release and verify the executable against
-      # that release's published checksum before placing it on PATH.
+      # Install the pinned DevKit release. The expected SHA-256 is pinned here,
+      # not read from the release, so a replaced release asset fails the step.
       - name: Install pinned Movian DevKit
         env:
           DEVKIT_VERSION: v0.2.0-dev.21
+          DEVKIT_SHA256: 344743c0354f73391ca1f0b4dbc57eb6f3a669ce92be5ed4be963ff178035a7a
         run: |
           mkdir -p "$RUNNER_TEMP/devkit"
           cd "$RUNNER_TEMP/devkit"
           base="https://github.com/Buksa/movian-devkit/releases/download/$DEVKIT_VERSION"
           curl --retry 2 --fail --silent --show-error --location \
             "$base/mdev-linux-amd64" -o mdev-linux-amd64
-          curl --retry 2 --fail --silent --show-error --location \
-            "$base/SHA256SUMS" -o SHA256SUMS
-          grep -E '^[0-9a-f]{64}  mdev-linux-amd64$' SHA256SUMS > mdev.sha256
-          test "$(wc -l < mdev.sha256)" -eq 1
-          sha256sum --check --strict mdev.sha256
+          echo "$DEVKIT_SHA256  mdev-linux-amd64" | sha256sum --check --strict
           # The metadata guard looks the tool up as `mdev`.
           install -m 755 mdev-linux-amd64 mdev
           echo "$RUNNER_TEMP/devkit" >> "$GITHUB_PATH"
 
+      # Rules whose effect is invisible in the artifact. `gen.py --check` above
+      # compares the emitted files, so a rule that only ever REFUSES to emit
+      # something changes nothing it can see -- movian#190 tightened return-type
+      # inference and the artifact came out byte-identical. Without this step
+      # the guard could be deleted and every gate would stay green.
+      #
       # stdlib `unittest`, so no pip install and no new pinned dependency.
       # The DevKit CLI acceptance guard fails rather than skips if it is
       # missing from PATH.

@@ -1544,29 +1544,29 @@ class RecaptureInstruction(unittest.TestCase):
 
         executable = os.environ.get("MDEV") or shutil.which("mdev")
         if not executable:
-            if os.environ.get("MDEV_REQUIRED") == "1":
-                self.fail("DevKit mdev not found (MDEV_REQUIRED=1)")
+            if os.environ.get("MDEV_REQUIRED") not in (None, "", "0"):
+                self.fail("DevKit mdev not found (MDEV_REQUIRED is set)")
             self.skipTest("DevKit mdev not found; set MDEV_REQUIRED=1 in CI")
-        result = subprocess.run([executable, command, "--help"],
-                                text=True, stdout=subprocess.PIPE,
-                                stderr=subprocess.STDOUT, check=False)
+        try:
+            result = subprocess.run([executable, command, "--help"],
+                                    text=True, stdout=subprocess.PIPE,
+                                    stderr=subprocess.STDOUT, check=False)
+        except OSError as error:
+            self.fail("cannot run DevKit mdev %r: %s" % (executable, error))
         self.assertEqual(result.returncode, 0,
                          "%s --help failed: %s" % (command, result.stdout))
         return result.stdout
 
-    def test_every_printed_flag_exists_in_devkit(self):
+    def _supported_flags(self, command):
         import re
+        return {flag.lstrip("-") for flag in re.findall(
+            r"(?m)^\s*(-[a-z][a-z0-9-]*)\b", self._help(command))}
 
-        help_by_command = {}
+    def test_every_printed_flag_exists_in_devkit(self):
         for command in self._commands():
             self.assertGreaterEqual(len(command), 2, command)
+            supported = self._supported_flags(command[1])
             subcommand = command[1]
-            if subcommand not in help_by_command:
-                help_by_command[subcommand] = self._help(subcommand)
-            supported = {
-                flag.lstrip("-") for flag in re.findall(
-                    r"(?m)^\s*(-[a-z][a-z0-9-]*)\b",
-                    help_by_command[subcommand])}
             for flag in (arg for arg in command[2:] if arg.startswith("-")):
                 self.assertIn(
                     flag.lstrip("-"), supported,
@@ -1590,7 +1590,7 @@ class RecaptureInstruction(unittest.TestCase):
         flag = "--bypass-ecmascript-acl"
         self.assertIn(flag, commands[0],
                       "capture recipe must ask for %s" % flag)
-        self.assertIn("bypass-ecmascript-acl", self._help("run"),
+        self.assertIn("bypass-ecmascript-acl", self._supported_flags("run"),
                       "DevKit run does not support %s" % flag)
 
 

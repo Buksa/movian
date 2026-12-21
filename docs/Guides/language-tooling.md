@@ -170,8 +170,8 @@ maintenance status before relying on it.
    ```json
    {
      "languageId": "movian-view",
-      "command": "movian-lsp",
-      "args": ["--stdio"],
+     "command": "movian-lsp",
+     "args": ["--stdio"],
      "fileExtensions": [".view"],
      "transport": "stdio"
    }
