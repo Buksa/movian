@@ -1,8 +1,8 @@
 {
   "servers": {
     "movian-lsp": {
-      "command": "python3",
-      "args": ["support/devtools/movian-lsp", "--stdio"],
+      "command": "movian-lsp",
+      "args": ["--stdio"],
       "fileTypes": [".view", ".js"],
       "rootMarkers": [".git"]
     }

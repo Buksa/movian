@@ -1,27 +1,25 @@
 # Movian language tooling
 
-`movian-lsp` supplies diagnostics, hover information, document symbols, and
-`#include`/`#import` definitions for GLW `.view` files. It also supplies
-JavaScript syntax diagnostics and `require()` definitions for `.js` files. It
-runs from a Movian checkout, so each configuration below assumes the editor
-and checkout share a Linux or WSL environment.
+The Go DevKit's `movian-lsp` supplies diagnostics, hover information, document
+symbols, and `#include`/`#import` definitions for GLW `.view` files. It also
+supplies JavaScript syntax diagnostics and `require()` definitions for `.js`
+files. Install the Movian SDK/DevKit and make `movian-lsp` available on PATH;
+each configuration below assumes the editor and checkout share a Linux or WSL
+environment.
 
 ## Prepare the checkout
 
 From the repository root, build the analyzer that the server delegates syntax
-and semantic checks to, then run the preflight:
+and semantic checks to, then run the DevKit preflight:
 
 ```sh
 ./support/configure-linux-debug.sh
 make BUILD=debug -j$(nproc) movian-analyze
-./support/devtools/mdev lsp doctor
+mdev lsp doctor --core .
 ```
 
-The doctor requires Python 3.10 or newer, confirms that
-`generated/movian-metadata.json` is fresh, performs a framed stdio LSP
-`initialize`/`shutdown` exchange, and probes JavaScript diagnostics plus a
-`require('movian/page')` definition. Re-run it after changing the build or
-metadata inputs.
+The DevKit doctor checks the checkout's analyzer and metadata inputs. Re-run
+it after changing the build or metadata inputs.
 
 ## JavaScript type declarations (movian-api.d.ts)
 
@@ -50,8 +48,8 @@ python3 support/devtools/metadata/gen.py --check
 ### Editor wiring
 
 To enable editor completion and hover for `require('movian/page')` etc.,
-add a `jsconfig.json` to the project root (or copy the worked example from
-`support/devtools/lsp/editors/jsconfig.json`):
+add a `jsconfig.json` to the project root (or copy
+[`jsconfig.json`](jsconfig.json) from this guide's directory):
 
 ```json
 {
@@ -126,8 +124,8 @@ relative server path is intentionally resolved from the project root.
 {
   "servers": {
     "movian-lsp": {
-      "command": "python3",
-      "args": ["support/devtools/movian-lsp", "--stdio"],
+      "command": "movian-lsp",
+      "args": ["--stdio"],
       "fileTypes": [".view", ".js"],
       "rootMarkers": [".git"]
     }
@@ -135,8 +133,9 @@ relative server path is intentionally resolved from the project root.
 }
 ```
 
-Use OMP and the checkout in the same WSL distribution; this template does not
-provide Windows-to-WSL URI mapping. OMP's current [LSP configuration
+Make sure the SDK/DevKit installation directory is on OMP's PATH. Use OMP and
+the checkout in the same WSL distribution; this template does not provide
+Windows-to-WSL URI mapping. OMP's current [LSP configuration
 guide](https://github.com/can1357/oh-my-pi/blob/0f9fceeea483caad531a32b050ac38558516cb5c/docs/lsp-config.md)
 documents the project config precedence and schema.
 
@@ -153,10 +152,10 @@ maintenance status before relying on it.
 1. Open this checkout with **Remote - WSL**, trust the workspace, and install
    Generic LSP Proxy into the WSL remote extension host (not only the local
    Windows host).
-2. From the repository root in WSL, run
-   `realpath support/devtools/movian-lsp`. Copy the resulting absolute WSL
-   path into the proxy configuration. The proxy does not set its server
-   process's working directory, so a relative script path is not portable.
+2. Ensure the Movian SDK/DevKit installation directory is on VS Code's WSL
+   remote extension-host PATH. The proxy does not set its server process's
+   working directory, so use the installed `movian-lsp` command rather than a
+   checkout-relative script path.
 3. Create `.vscode/settings.json` with this settings snippet:
 
    ```json
@@ -171,11 +170,8 @@ maintenance status before relying on it.
    ```json
    {
      "languageId": "movian-view",
-     "command": "python3",
-     "args": [
-       "/absolute/WSL/path/to/movian/support/devtools/movian-lsp",
-       "--stdio"
-     ],
+      "command": "movian-lsp",
+      "args": ["--stdio"],
      "fileExtensions": [".view"],
      "transport": "stdio"
    }
@@ -203,7 +199,7 @@ vim.api.nvim_create_autocmd("FileType", {
     end
     vim.lsp.start({
       name = "movian-lsp",
-      cmd = { "python3", root .. "/support/devtools/movian-lsp", "--stdio" },
+      cmd = { "movian-lsp", "--stdio" },
       root_dir = root,
     }, { bufnr = event.buf })
   end,
@@ -216,13 +212,12 @@ API; no Neovim LSP plugin is required.
 ## Helix
 
 Create `.helix/languages.toml` in the checkout (or merge the same tables into
-your user `languages.toml`). First obtain the absolute path with
-`realpath support/devtools/movian-lsp`, then substitute it below:
+your user `languages.toml`). Make sure the Movian SDK/DevKit installation directory is on Helix's PATH:
 
 ```toml
 [language-server.movian-lsp]
-command = "python3"
-args = ["/absolute/WSL/or/Linux/path/to/movian/support/devtools/movian-lsp", "--stdio"]
+command = "movian-lsp"
+args = ["--stdio"]
 
 [[language]]
 name = "movian-view"
