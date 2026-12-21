@@ -122,7 +122,8 @@ jobs:
           grep -E '^[0-9a-f]{64}  mdev-linux-amd64$' SHA256SUMS > mdev.sha256
           test "$(wc -l < mdev.sha256)" -eq 1
           sha256sum --check --strict mdev.sha256
-          chmod +x mdev-linux-amd64
+          # The metadata guard looks the tool up as `mdev`.
+          install -m 755 mdev-linux-amd64 mdev
           echo "$RUNNER_TEMP/devkit" >> "$GITHUB_PATH"
 
       # stdlib `unittest`, so no pip install and no new pinned dependency.

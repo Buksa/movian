@@ -13,7 +13,7 @@ etc, never `support/`).
 
 ```
 mdev preview glwskins/flat/pages/about.view
-mdev preview --fixture support/devtools/viewpreview/fixtures/directory-nodes.json \\
+mdev preview --fixture support/devtools/viewpreview/fixtures/directory-nodes.json \
     --shot support/devtools/viewpreview/views/demo-list.view
 ```
 
