@@ -49,8 +49,8 @@ git format-patch cf2f66900..feature/rtmp
 | `feature/smb-avahi` | 2 | `clean-base-2026-08` | Announces SMB servers found over mDNS/Avahi as browsable services |
 | `fix/glw-shutdown` | 1 | `clean-base-2026-08` | Removes a duplicate GLW thread spawn at shutdown |
 | `fix/nativesmb-session` | 1 | `clean-base-2026-08` | Names an NTSTATUS the native SMB session setup reported as unknown |
-| `devtools-mdev` | 13 | `clean-base-2026-08` | `mdev` harness: isolated launch, routes, screenshots, props |
-| `devtools-lsp` | 30 | `clean-base-2026-08` | JavaScript language server for plugin authoring |
+| `devtools-mdev` | 13 | `clean-base-2026-08` | Retired Python harness; use the SDK-pinned Go DevKit |
+| `devtools-lsp` | 30 | `clean-base-2026-08` | Retired Python server; use the SDK-pinned Go DevKit |
 | `devtools-analyze` | 6 | `clean-base-2026-08` | `movian-analyze` static checker for views and plugin JS |
 | `devtools-lifecycle` | 23 | `clean-base-2026-08` | GDB-backed startup/shutdown lifecycle inventory |
 | `plugin-api` | 10 | `clean-base-2026-08` | Generated TypeScript declarations for the plugin API |

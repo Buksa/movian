@@ -6,11 +6,11 @@ description: Build the Movian core for Linux debug work — configure wrapper, b
 # Building Movian
 
 **The launch half of this skill moved.** `mdev` mechanics — run, stop, open,
-shot, logs, props, reload, watch, the coexistence guard — now live in the
+shot, logs, props, reload, watch, and the coexistence guard — live in the
 **`movian:run`** skill, delivered by the
-[movian-plugin-sdk](https://github.com/Buksa/movian-plugin-sdk) plugin. Those
-commands resolve the core checkout themselves, so one copy serves core and plugin
-work alike:
+[movian-plugin-sdk](https://github.com/Buksa/movian-plugin-sdk) plugin. The
+SDK pins the Go DevKit, which is the current implementation for both core and
+plugin work:
 
 ```
 claude plugin marketplace add Buksa/movian-plugin-sdk

@@ -11,8 +11,7 @@ embedded server work.
 - HTTP `*0` paths are unnamed-child display aliases. STPP uses dot paths and
   child proprefs returned by subscriptions.
 - Change popup fields and live server settings through real STPP child
-  proprefs. Use X11 keypresses
-  (`support/devtools/mdevlib/x11_keypress.py`) only when visible
+  proprefs. Use the DevKit `mdev x11 key` command only when visible
   popup/focus behavior is the proof.
 
 ## Authentication
@@ -151,7 +150,6 @@ separately by:
      libsmb2 is missing the `smb2_echo` socket-validity fix (see
      `debug-flags.md` — currently present in this tree's pinned commit).
 
-`mdev` already wraps the binary with `stdbuf -oL -eL`
-(`support/devtools/mdevlib/harness.py`), so idle-period log lines are not
-lost to stdio buffering the way they would be with a bare backgrounded
-launch — no extra wrapping needed when using `mdev run`.
+Use `mdev log --name <name> --tail N` for bounded log snapshots. The removed
+Python harness's `stdbuf` behavior is not part of the DevKit logging contract;
+do not add a wrapper based on that historical implementation.

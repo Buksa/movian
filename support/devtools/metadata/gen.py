@@ -9071,8 +9071,7 @@ def _run_reference_dts_check(
             check=False,
             # The checker bounds its own tsc subprocesses, but this call
             # still needs its own ceiling: a hang anywhere in that chain
-            # must not wedge `gen.py --check` (and mdevlib/lspdoctor.py's
-            # own outer timeout) indefinitely.
+            # must not wedge `gen.py --check` or the DevKit LSP doctor.
             timeout=120,
         )
     except OSError as error:

@@ -30,8 +30,7 @@ FIXTURE_DIR = METADATA_DIR / "tests" / "fixtures"
 
 # subprocess.run(timeout=...) only signals the direct child; a hung tsc
 # grandchild is not reaped when this fires. Bounding it keeps a stuck
-# compiler from wedging `gen.py --check` (and its own outer timeout,
-# mdevlib/lspdoctor.py's `_check_metadata`) indefinitely.
+# compiler from wedging `gen.py --check` or the DevKit LSP doctor indefinitely.
 SUBPROCESS_TIMEOUT_SECONDS = 60
 
 VARARGS_NARGS = -1

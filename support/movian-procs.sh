@@ -17,10 +17,8 @@
 #
 # `/proc/<pid>/comm` is the kernel's name for the executable. Unlike argv it
 # cannot be set by mentioning a path, so a shell that merely talks about
-# movian is not a movian. support/devtools/mdevlib/harness.py already
-# resolved this the same way for the Python side, including the
-# repository-name false positive in #119; this is that correction reaching
-# its shell siblings.
+# movian is not a movian. This also avoids the repository-name false positive
+# fixed in #119.
 
 # Every pid from here up to init. A wrapper script that launches Movian later
 # is a legitimate hit for other purposes, but it is never the "someone else is

@@ -59,41 +59,17 @@ mdev stop --name seed247        # leave nothing behind for the next pair
 Read each `exit=` line. A passes only if `clean=0` AND `gated=1`: a `clean`
 of 1 says the plugin never loaded, which would make `gated=1` mean nothing.
 
-A records that run as:
+The DevKit's wording for a refused open is not part of this fixture's
+contract. The observable pair is `clean=0` and `gated=1` for A, then
+`clean=0` and `gated=0` for B. A nonzero clean control means the plugin did
+not load, so the gated result proves nothing.
 
-```
-mdev: page not ready after 20s: nav_event_seen=True url='popuptest:gated' loading='(void)' title='(void)' (open issued 3 times) -- 1 popup(s) pending, 0 of them already up before this open; the route is parked until one is answered
-```
-
-One line, long. `cli.py` prints the refusal with a bare
-`print("mdev: %s" % error)` and nothing on the path wraps it, so a wrapped
-copy here would be a fixture document showing output the tool never
-produces -- in the one file whose job is recording it literally.
-
-and B as `nodes: 0`, with the seeded file reading `{"askFirst": 0}`.
-
-That message names the count, which it could not do until movian#249 was
-fixed. Before that, this sequence printed "the popup queue could not be
-read" instead -- not because the instance was unreachable, but because
-`global/popups` does not exist until something raises a popup, and a 404
-and a refused connection both reached `pending_popups` as the same `None`.
-An unreadable queue fails closed for the whole wait, by design, so A's
-outcome was right and its reason was not.
-
-Both halves of the message are named because they are different facts.
-`1 popup(s) pending` is the route parking, which is what A is for; `0 of
-them already up before this open` is the attribution, which is what makes
-it A's popup rather than a bystander's. B never reaches either, because a
-seeded route publishes a definite `loading = 0` and skips the popup check
-entirely.
-
-`--plugin-setting` takes the id from `plugin.json` — `devtools_popup_test`
-— and appends the `@dev` the core adds for a `-p` load. The group is the id
-passed to `settings.globalSettings()`, here `popuptest`.
+`--plugin-setting` takes the plugin id from `plugin.json`
+(`devtools_popup_test`) and the group passed to `settings.globalSettings()`
+(`popuptest`).
 
 ## Why this is not a smoke
 
-`support/devtools/mdevlib/smoke.py` says, beside `_ensure_running_with`: a
-definition cannot declare a seed, and the relaunch reconciliation is keyed
-on the plugin set, so two smokes differing only in their seed would not
-relaunch.
+These are manual named-session runs, not smoke definitions: the regression
+compares the same routes across two launches with different launch-time
+`--plugin-setting` values.
