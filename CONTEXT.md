@@ -110,10 +110,10 @@ One of `support/*-smoke/run-*.sh`. Its readiness contract is only
 than an mdev smoke, and the two are not interchangeable evidence.
 
 **mdev**:
-The developer CLI. `bin/mdev` in the plugin SDK is a thin launcher carrying
-only `core` and `doctor`; every other subcommand is implemented in the core
-checkout that `mdev core` resolves to. So "mdev is out of date" usually means
-that core checkout is out of date, not the SDK.
+The Go DevKit developer CLI, installed and pinned by the plugin SDK. It is the
+same tool for C Movian and Movian Go; its `--core`/`--target` selection chooses
+the checkout and runtime. The frozen Python CLI formerly under
+`support/devtools/` has been removed.
 
 ## Derivation
 

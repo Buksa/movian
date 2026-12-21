@@ -100,6 +100,23 @@ jobs:
       - name: gen.py --check
         run: python3 support/devtools/metadata/gen.py --check
 
+      # Install the pinned DevKit release. The expected SHA-256 is pinned here,
+      # not read from the release, so a replaced release asset fails the step.
+      - name: Install pinned Movian DevKit
+        env:
+          DEVKIT_VERSION: v0.2.0-dev.21
+          DEVKIT_SHA256: 344743c0354f73391ca1f0b4dbc57eb6f3a669ce92be5ed4be963ff178035a7a
+        run: |
+          mkdir -p "$RUNNER_TEMP/devkit"
+          cd "$RUNNER_TEMP/devkit"
+          base="https://github.com/Buksa/movian-devkit/releases/download/$DEVKIT_VERSION"
+          curl --retry 2 --fail --silent --show-error --location \
+            "$base/mdev-linux-amd64" -o mdev-linux-amd64
+          echo "$DEVKIT_SHA256  mdev-linux-amd64" | sha256sum --check --strict
+          # The metadata guard looks the tool up as `mdev`.
+          install -m 755 mdev-linux-amd64 mdev
+          echo "$RUNNER_TEMP/devkit" >> "$GITHUB_PATH"
+
       # Rules whose effect is invisible in the artifact. `gen.py --check` above
       # compares the emitted files, so a rule that only ever REFUSES to emit
       # something changes nothing it can see -- movian#190 tightened return-type
@@ -107,40 +124,12 @@ jobs:
       # the guard could be deleted and every gate would stay green.
       #
       # stdlib `unittest`, so no pip install and no new pinned dependency.
-      # Scoped to `tests/tooling/metadata` on purpose: the gdb, mdev and lsp
-      # suites beside it drive a built Movian, and this workflow deliberately
-      # does not build.
+      # The DevKit CLI acceptance guard fails rather than skips if it is
+      # missing from PATH.
       - name: metadata rule tests
         run: python3 -m unittest discover -s tests/tooling/metadata -v
-
-      # Smoke DISCOVERY is path resolution and JSON loading, so it runs here
-      # even though the rest of tests/tooling/mdev cannot: its sibling
-      # test_http_401_inspector.py drives a real Movian, and this workflow
-      # deliberately does not build. Selected by filename rather than by
-      # directory for exactly that reason (movian#164).
-      - name: mdev smoke discovery
-        run: >
-          python3 -m unittest discover -s tests/tooling/mdev
-          -p 'test_smoke_discovery.py' -v
-
-      # Same reason, same shape: seeding a plugin setting is path
-      # construction and JSON, done in a tempfile, so it needs no Movian and
-      # no build (movian#247). A battery nobody runs answers every question
-      # with silence -- which is what this was until a review noticed the
-      # step was missing.
-      - name: mdev plugin-setting rules
-        run: >
-          python3 -m unittest discover -s tests/tooling/mdev
-          -p 'test_plugin_settings.py' -v
-
-      # Same reason, same shape: the doctor tests build their trees in
-      # tempfiles and mock the subprocess, so they need no Movian and no
-      # build. Selected by filename for the same reason as the line above --
-      # discovering the directory would drag in the suites that do.
-      - name: mdev lsp doctor rules
-        run: >
-          python3 -m unittest discover -s tests/tooling/mdev
-          -p 'test_lsp_doctor.py' -v
+        env:
+          MDEV_REQUIRED: '1'
 
   glw-geometry:
     name: glw geometry unit tests

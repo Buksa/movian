@@ -6,7 +6,6 @@ set -eu
 MDEV=${MDEV:-mdev}
 NAME="zip-dotsegments-$$"
 TESTDIR=$(mktemp -d "${TMPDIR:-/tmp}/movian-zip-glw.XXXXXX")
-STATE_ROOT=${MDEV_ROOT:-/tmp/mdev}
 
 cleanup() {
   "$MDEV" stop --name "$NAME" >/dev/null 2>&1 || true
@@ -77,13 +76,8 @@ views = {
 )
 PY
 
-"$MDEV" run --name "$NAME" -p "$TESTDIR/plugin" ziprepro:import >/dev/null
-PORT=$(python3 - "$STATE_ROOT/$NAME/state.json" <<'PY'
-import json
-import sys
-print(json.load(open(sys.argv[1], encoding="utf-8"))["port"])
-PY
-)
+# No start URL: DevKit `open` refuses a destination that is already open.
+"$MDEV" run --name "$NAME" -p "$TESTDIR/plugin" >/dev/null
 
 ui_ready=0
 tries=0
@@ -102,8 +96,7 @@ if [ "$ui_ready" != 1 ]; then
 fi
 
 for route in import mixed repeated encoded; do
-  curl -fsS --get --data-urlencode "url=ziprepro:$route" \
-    "http://127.0.0.1:$PORT/api/open" >/dev/null
+  "$MDEV" open --name "$NAME" "ziprepro:$route" >/dev/null
 
   route_opened=0
   tries=0

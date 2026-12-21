@@ -1527,56 +1527,71 @@ class RecipeTransformations(unittest.TestCase):
 
 
 class RecaptureInstruction(unittest.TestCase):
-    """The way out of a stale oracle is a printed command, so the command has
-    to be one mdev accepts.
+    """The printed recipe must use options accepted by the installed DevKit."""
 
-    It was not. `--extra-flags --bypass-ecmascript-acl` is not an argument
-    `mdev run` defines, and following the instruction verbatim produced a
-    usage error; the `mdev open` line named no instance, so it addressed the
-    default one rather than the instance the line above had just started. A
-    check nobody can act on is a check that fails closed forever.
-    """
-
-    def _commands(self):
+    def _commands(self, text=None):
         import shlex
-        text = gen.RUNTIME_ORACLE_RECAPTURE.replace("\\\n", " ")
-        return [shlex.split(line)[1:]
+        text = (gen.RUNTIME_ORACLE_RECAPTURE if text is None else text)
+        text = text.replace(chr(92) + "\n", " ")
+        return [shlex.split(line)
                 for line in text.split("\n")
                 if line.strip().startswith("mdev ")]
 
-    def _parser(self):
-        import sys
-        devtools = (REPO_ROOT / "support" / "devtools").as_posix()
-        if devtools not in sys.path:
-            sys.path.insert(0, devtools)
-        from mdevlib import cli
-        return cli.build_parser()
+    def _help(self, command):
+        import os
+        import shutil
+        import subprocess
 
-    def test_every_printed_command_is_one_mdev_accepts(self):
-        parser = self._parser()
+        executable = os.environ.get("MDEV") or shutil.which("mdev")
+        if not executable:
+            if os.environ.get("MDEV_REQUIRED") not in (None, "", "0"):
+                self.fail("DevKit mdev not found (MDEV_REQUIRED is set)")
+            self.skipTest("DevKit mdev not found; set MDEV_REQUIRED=1 in CI")
+        try:
+            result = subprocess.run([executable, command, "--help"],
+                                    text=True, stdout=subprocess.PIPE,
+                                    stderr=subprocess.STDOUT, check=False)
+        except OSError as error:
+            self.fail("cannot run DevKit mdev %r: %s" % (executable, error))
+        self.assertEqual(result.returncode, 0,
+                         "%s --help failed: %s" % (command, result.stdout))
+        return result.stdout
+
+    def _supported_flags(self, command):
+        import re
+        return {flag.lstrip("-") for flag in re.findall(
+            r"(?m)^\s*(-[a-z][a-z0-9-]*)\b", self._help(command))}
+
+    def test_every_printed_flag_exists_in_devkit(self):
         for command in self._commands():
-            # parse_args exits the process on a bad argument, which is
-            # exactly the outcome being tested for.
-            try:
-                parser.parse_args(command)
-            except SystemExit as error:
-                self.fail("mdev rejects %r (exit %s)"
-                          % (" ".join(command), error.code))
+            self.assertGreaterEqual(len(command), 2, command)
+            supported = self._supported_flags(command[1])
+            subcommand = command[1]
+            for flag in (arg for arg in command[2:] if arg.startswith("-")):
+                self.assertIn(
+                    flag.lstrip("-"), supported,
+                    "%s does not support recapture flag %s" %
+                    (subcommand, flag))
 
-    def test_the_two_commands_address_the_same_instance(self):
-        parser = self._parser()
-        names = {parser.parse_args(command).name
-                 for command in self._commands()}
-        self.assertEqual(len(names), 1, names)
+    def test_recipe_has_one_command_and_url_last(self):
+        commands = self._commands()
+        self.assertEqual(len(commands), 1,
+                         "recapture recipe must have exactly one mdev command")
+        command = commands[0]
+        self.assertEqual(command[1], "run",
+                         "the sole recapture command must be mdev run")
+        self.assertEqual(command[-1], "introspect:page",
+                         "start URL must be the last argument after every flag")
 
     def test_the_capture_needs_the_flag_it_asks_for(self):
-        # Not decoration: es_fs.c:filename_is_allowed limits a plugin's `fs`
-        # reads to its own directory, and the walk covers the core module
-        # tree. Without it the capture records a discovery error and adoption
-        # refuses -- which is how the missing flag stayed invisible.
-        run = [command for command in self._commands()
-               if command[0] == "run"][0]
-        self.assertTrue(self._parser().parse_args(run).bypass_ecmascript_acl)
+        commands = self._commands()
+        self.assertEqual(len(commands), 1,
+                         "recapture recipe must have exactly one mdev command")
+        flag = "--bypass-ecmascript-acl"
+        self.assertIn(flag, commands[0],
+                      "capture recipe must ask for %s" % flag)
+        self.assertIn("bypass-ecmascript-acl", self._supported_flags("run"),
+                      "DevKit run does not support %s" % flag)
 
 
 class Preprocessor(unittest.TestCase):

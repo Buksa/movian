@@ -11,8 +11,7 @@ embedded server work.
 - HTTP `*0` paths are unnamed-child display aliases. STPP uses dot paths and
   child proprefs returned by subscriptions.
 - Change popup fields and live server settings through real STPP child
-  proprefs. Use X11 keypresses
-  (`support/devtools/mdevlib/x11_keypress.py`) only when visible
+  proprefs. Use the DevKit `mdev x11 key` command only when visible
   popup/focus behavior is the proof.
 
 ## Authentication
@@ -24,8 +23,10 @@ Choose one path according to the test:
 3. Use X11 keypresses as the visual fallback.
 
 Clean temporary keyring entries after tests that did not use a disposable
-profile (`mdev`'s `/tmp/mdev/<name>/persistent/` is already disposable —
-prefer a fresh `--name` over reusing a profile with stale credentials).
+profile. A DevKit named session KEEPS its profile
+(`~/.config/movian-devkit/sessions/<name>/persistent/`) across runs: start
+with `mdev run --wipe` or a fresh `--name` rather than reuse a profile with
+stale credentials.
 
 ## Profile Contamination
 
@@ -151,7 +152,6 @@ separately by:
      libsmb2 is missing the `smb2_echo` socket-validity fix (see
      `debug-flags.md` — currently present in this tree's pinned commit).
 
-`mdev` already wraps the binary with `stdbuf -oL -eL`
-(`support/devtools/mdevlib/harness.py`), so idle-period log lines are not
-lost to stdio buffering the way they would be with a bare backgrounded
-launch — no extra wrapping needed when using `mdev run`.
+Use `mdev log --name <name> --tail N` for bounded log snapshots. The removed
+Python harness's `stdbuf` behavior is not part of the DevKit logging contract;
+do not add a wrapper based on that historical implementation.

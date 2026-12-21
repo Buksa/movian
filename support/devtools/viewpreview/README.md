@@ -13,8 +13,8 @@ etc, never `support/`).
 
 ```
 mdev preview glwskins/flat/pages/about.view
-mdev preview support/devtools/viewpreview/views/demo-list.view \
-    --fixture support/devtools/viewpreview/fixtures/directory-nodes.json --shot
+mdev preview --fixture support/devtools/viewpreview/fixtures/directory-nodes.json \
+    --shot support/devtools/viewpreview/views/demo-list.view
 ```
 
 `mdev preview` auto-starts a `preview`-named instance with
@@ -163,7 +163,7 @@ A broken preview is never a silent black screen:
 ## `mdev preview`
 
 ```
-mdev preview <view-path> [--fixture <json>] [--name preview] [--shot]
+mdev preview [--fixture <json>] [--name preview] [--shot] <view-path>
 ```
 
 - Ensures a `--name` instance (default `preview`) is running with
