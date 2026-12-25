@@ -2923,7 +2923,7 @@
         "name": "ui",
         "source": {
           "file": "src/ui/glw/glw_x11.c",
-          "line": 1430
+          "line": 1426
         }
       },
       {
