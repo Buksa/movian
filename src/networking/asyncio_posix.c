@@ -747,6 +747,15 @@ asyncio_run_task(void (*fn)(void *aux), void *aux)
 static int
 asyncio_tcp_accept(asyncio_fd_t *af, void *opaque, int events, int error)
 {
+  if(events & ASYNCIO_ERROR) {
+    TRACE(TRACE_ERROR, "TCP", "%s: Accept socket error: %s",
+          af->af_name, strerror(error));
+    close(af->af_fd);
+    af->af_fd = -1;
+    af->af_suspended = 1;
+    return 0;
+  }
+
   assert(events & ASYNCIO_READ);
 
   struct sockaddr_in si;
@@ -839,7 +848,14 @@ asyncio_tcp_bind_socket(int bind_any, int port, const char *name)
     }
   }
 
-  listen(fd, 100);
+  if(listen(fd, 100) == -1) {
+    TRACE(TRACE_ERROR, "TCP", "%s: Listen failed -- %s", name,
+          strerror(errno));
+    close(fd);
+    if(bind_any && port)
+      return asyncio_tcp_bind_socket(0, 0, name);
+    return -1;
+  }
   return fd;
 }
 
