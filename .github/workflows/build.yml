@@ -95,7 +95,8 @@ jobs:
             >> "$GITHUB_OUTPUT"
 
       - name: Restore external dependency cache
-        uses: actions/cache@v4
+        id: ext-cache
+        uses: actions/cache/restore@v4
         with:
           path: ~/.cache/movian-ext
           key: ${{ steps.ext-cache-key.outputs.key }}
@@ -108,6 +109,14 @@ jobs:
 
       - name: External dependency cache size
         run: du -sh ~/.cache/movian-ext
+
+      # Saved here, not at the end of the job, so a failing test keeps it.
+      - name: Save external dependency cache
+        if: steps.ext-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/movian-ext
+          key: ${{ steps.ext-cache-key.outputs.key }}
 
       - name: Install pinned Movian DevKit
         env:
@@ -125,3 +134,7 @@ jobs:
 
       - name: Listen failure recovery
         run: tests/tooling/networking/run_listen_failure.sh
+
+      - name: Movian log
+        if: failure()
+        run: tail -n 80 ~/.config/movian-devkit/sessions/*/movian.log
