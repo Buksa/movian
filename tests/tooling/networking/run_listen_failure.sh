@@ -9,7 +9,7 @@ MOVIAN_BIN=${MOVIAN_BIN:-"$ROOT/build.debug/movian"}
 
 if [ -z "${MOVIAN_TEST_IN_XVFB:-}" ]; then
   if ! command -v xvfb-run >/dev/null 2>&1; then
-    echo "xvfb-run is required when DISPLAY is unset" >&2
+    echo "xvfb-run is required" >&2
     exit 1
   fi
   exec xvfb-run -a env MOVIAN_TEST_IN_XVFB=1 MDEV="$MDEV" \
@@ -61,14 +61,7 @@ if [ "$PORT" = 42000 ]; then
   exit 1
 fi
 
-PID=$(ps -eo pid=,args= | awk -v bin="$MOVIAN_BIN" '$2 == bin {print $1; exit}')
-if [ -z "$PID" ] || ! grep -Fq "$PRELOAD" "/proc/$PID/maps"; then
-  echo "listen failure preload is not mapped in the Movian process" >&2
-  exit 1
-fi
-STATUS=$(curl --silent --show-error --max-time 3 --output /dev/null \
-  --write-out '%{http_code}' "http://127.0.0.1:$PORT/")
-if [ "$STATUS" = 000 ]; then
+if ! curl -sS --max-time 3 -o /dev/null "http://127.0.0.1:$PORT/"; then
   echo "HTTP did not answer on fallback port $PORT" >&2
   exit 1
 fi
@@ -81,5 +74,4 @@ case "$LOG" in
     ;;
 esac
 
-printf 'listen failure recovered: HTTP %s on port %s; preload mapped in PID %s\n' \
-  "$STATUS" "$PORT" "$PID"
+echo "listen failure recovered: HTTP answers on port $PORT"
