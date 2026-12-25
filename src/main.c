@@ -920,3 +920,4 @@ main_fini(void)
   TRACE(TRACE_DEBUG, "core", APPNAMEUSER" terminated normally");
   trace_fini();
 }
+#error probe for #313: this must turn the build check red
