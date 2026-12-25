@@ -439,7 +439,11 @@ cmd_PASV(ftp_connection_t *fc, char *args)
     return 1;
   }
 
-  listen(fd, 1);
+  if(listen(fd, 1) == -1) {
+    TRACE(TRACE_ERROR, "FTP-SERVER", "Unable to listen -- %s", strerror(errno));
+    close(fd);
+    return 1;
+  }
 
   fc->fc_accept_socket = fd;
 

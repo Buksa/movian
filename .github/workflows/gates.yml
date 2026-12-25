@@ -176,3 +176,12 @@ jobs:
             base="HEAD^"
           fi
           git diff --check "$base"...HEAD
+      # Prevent unchecked listen/bind calls from silently reappearing.
+      - name: reject unchecked listen and bind calls
+        run: |
+          if git grep -nE '^[[:space:]]*(listen|bind)[[:space:]]*\(' -- 'src/*.c'; then
+            exit 1
+          else
+            status=$?
+            [ "$status" -eq 1 ]
+          fi
