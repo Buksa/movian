@@ -7,9 +7,8 @@
 # someone remembered".
 #
 # Deliberately NOT a build. `gen.py --check` reads sources only -- verified in a
-# pristine worktree with no `build.debug`: exit 0 in 30s. A compile job is a
-# separate decision with a much larger footprint (submodules, libav, ext-cache);
-# this one keeps the whole workflow under a minute so it can run on every push.
+# pristine worktree with no `build.debug`: exit 0 in 30s. The Linux build and
+# listen-failure test run separately in `build.yml`.
 name: gates
 
 on:

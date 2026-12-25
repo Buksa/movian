@@ -1,0 +1,140 @@
+name: build
+
+on:
+  push:
+    branches: [movian6]
+    paths:
+      - '.github/workflows/build.yml'
+      - '.gitmodules'
+      - 'Makefile'
+      - 'configure*'
+      - 'ext/**'
+      - 'generated/**'
+      - 'glwskins/**'
+      - 'guresources/**'
+      - 'lang/**'
+      - 'nativeplugin/**'
+      - 'res/**'
+      - 'src/**'
+      - 'support/**'
+      - 'tests/tooling/networking/**'
+  pull_request:
+    paths:
+      - '.github/workflows/build.yml'
+      - '.gitmodules'
+      - 'Makefile'
+      - 'configure*'
+      - 'ext/**'
+      - 'generated/**'
+      - 'glwskins/**'
+      - 'guresources/**'
+      - 'lang/**'
+      - 'nativeplugin/**'
+      - 'res/**'
+      - 'src/**'
+      - 'support/**'
+      - 'tests/tooling/networking/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: Linux core + listen-failure test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+
+      - name: Install build and test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            pkg-config \
+            git \
+            curl \
+            cmake \
+            yasm \
+            python-is-python3 \
+            libsqlite3-dev \
+            libfreetype6-dev \
+            libfontconfig1-dev \
+            libx11-dev \
+            libxext-dev \
+            libgl1-mesa-dev \
+            libpulse-dev \
+            libssl-dev \
+            libavahi-client-dev \
+            libxss-dev \
+            libxxf86vm-dev \
+            libgmp-dev \
+            libgnutls28-dev \
+            xvfb \
+            xauth \
+            iproute2
+
+      - name: Initialize build submodules
+        run: git submodule update --init ext/libav ext/libsmb2
+
+      - name: Compute external dependency cache key
+        id: ext-cache-key
+        run: |
+          gitlinks=$(git ls-tree HEAD ext/libav ext/libsmb2 | awk '{ print $3 }' | paste -sd-)
+          compiler=$(gcc -dumpfullversion)
+          printf 'key=movian-ext-ubuntu-24.04-gcc-%s-%s-%s\n' \
+            "$compiler" "$gitlinks" \
+            '${{ hashFiles('.gitmodules', 'configure.linux', 'support/configure-linux-debug.sh', 'support/configure.inc', 'support/ext-cache.sh', 'ext/*.mk') }}' \
+            >> "$GITHUB_OUTPUT"
+
+      - name: Restore external dependency cache
+        id: ext-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/movian-ext
+          key: ${{ steps.ext-cache-key.outputs.key }}
+
+      - name: Configure Linux debug build
+        run: ./support/configure-linux-debug.sh
+
+      - name: Build Linux core
+        run: make BUILD=debug -j$(nproc)
+
+      - name: External dependency cache size
+        run: du -sh ~/.cache/movian-ext
+
+      # Saved here, not at the end of the job, so a failing test keeps it.
+      - name: Save external dependency cache
+        if: steps.ext-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/movian-ext
+          key: ${{ steps.ext-cache-key.outputs.key }}
+
+      - name: Install pinned Movian DevKit
+        env:
+          DEVKIT_VERSION: v0.2.0-dev.21
+          DEVKIT_SHA256: 344743c0354f73391ca1f0b4dbc57eb6f3a669ce92be5ed4be963ff178035a7a
+        run: |
+          mkdir -p "$RUNNER_TEMP/devkit"
+          cd "$RUNNER_TEMP/devkit"
+          base="https://github.com/Buksa/movian-devkit/releases/download/$DEVKIT_VERSION"
+          curl --retry 2 --fail --silent --show-error --location \
+            "$base/mdev-linux-amd64" -o mdev-linux-amd64
+          echo "$DEVKIT_SHA256  mdev-linux-amd64" | sha256sum --check --strict
+          install -m 755 mdev-linux-amd64 mdev
+          echo "$RUNNER_TEMP/devkit" >> "$GITHUB_PATH"
+
+      - name: Listen failure recovery
+        run: tests/tooling/networking/run_listen_failure.sh
+
+      - name: Movian log
+        if: failure()
+        run: tail -n 80 ~/.config/movian-devkit/sessions/*/movian.log

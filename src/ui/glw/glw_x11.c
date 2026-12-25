@@ -495,10 +495,6 @@ GLXExtensionSupported(Display *dpy, const char *extension)
   if(s != NULL && check_ext_string(s, extension))
     return 1;
 
-  s = glXGetClientString(dpy, GLX_EXTENSIONS);
-  if(s != NULL && check_ext_string(s, extension))
-    return 1;
-
   return 0;
 }
 
