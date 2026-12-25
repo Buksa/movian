@@ -732,7 +732,10 @@ arch_pipe(int pipefd[2])
     return -1;
   }
 
-  listen(fd, 1);
+  if(listen(fd, 1)) {
+    close(fd);
+    return -1;
+  }
 
   if((pipefd[0] = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP)) == -1) {
     close(fd);
