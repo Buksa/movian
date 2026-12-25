@@ -195,3 +195,5 @@ These are intentionally left for later branches:
 - Native `/dev/input/event*` controller input in the Flatpak sandbox.
 - DVD support in the Flatpak profile.
 - Broader filesystem permissions such as removable media paths.
+
+Probe for #313.
