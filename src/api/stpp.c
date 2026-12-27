@@ -549,6 +549,7 @@ stpp_cmd_sub(stpp_t *stpp, unsigned int id, int propref, const char *path,
              char **namevec,
              void (*notify)(void *opaque, prop_event_t event, ...))
 {
+  flags &= ~PROP_SUB_INTERNAL;
   prop_t *p = resolve_propref(stpp, propref);
   stpp_subscription_t *ss = calloc(1, sizeof(stpp_subscription_t));
 

@@ -107,6 +107,9 @@ jobs:
       - name: Build Linux core
         run: make BUILD=debug -j$(nproc)
 
+      - name: WebSocket and STPP hardening tests
+        run: tests/tooling/networking/run_websocket_hardening.sh
+
       - name: External dependency cache size
         run: du -sh ~/.cache/movian-ext
 

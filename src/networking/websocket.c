@@ -23,6 +23,8 @@
 #include "websocket.h"
 #include "misc/bytestream.h"
 
+#define WS_MAX_PAYLOAD (10 * 1024 * 1024)
+
 /**
  *
  */
@@ -108,7 +110,10 @@ websocket_parse(htsbuf_queue_t *q,
     } else if(len == 127) {
       if(p < 10)
         return 0;
-      len = rd64_be(hdr + 2);
+      uint64_t extended_len = rd64_be(hdr + 2);
+      if(extended_len > WS_MAX_PAYLOAD)
+        return 1;
+      len = extended_len;
       hoff = 10;
     }
 
@@ -142,6 +147,9 @@ websocket_parse(htsbuf_queue_t *q,
         continue;
       return 1;
     }
+
+    if(len > WS_MAX_PAYLOAD - ws->packet_size)
+      return 1;
 
     ws->packet = myrealloc(ws->packet, ws->packet_size + len+1);
     if(ws->packet == NULL)
